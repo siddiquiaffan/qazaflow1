@@ -37,12 +37,14 @@ export function Screen({
   title,
   subtitle,
   right,
+  footer,
   children,
   contentStyle,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
 }) {
@@ -53,10 +55,15 @@ export function Screen({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 120, gap: spacing.md }, contentStyle]}
+        contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: footer ? spacing.md : 120, gap: spacing.md }, contentStyle]}
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View style={{ paddingHorizontal: 20, paddingVertical: spacing.sm }}>
+          {footer}
+        </View>
+      ) : null}
     </View>
   );
 }

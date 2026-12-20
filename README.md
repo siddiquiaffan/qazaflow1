@@ -12,6 +12,10 @@ The v0.1.0 APK is debug-signed and was tested on one device. A future build sign
 
 Google OAuth is in production, but branding verification is pending. Sign-in by other users has not yet been verified. [Privacy policy](https://qazaflow-app.pages.dev/privacy).
 
+## Adjust pending counts
+
+Open the **Adjust** tab to see what is still pending for each prayer. Use **−** and **+** or type a new pending count, then tap **Save changes**. You can edit several prayers at once and review the new total before saving. Adjustments do not add or remove completed prayers.
+
 ## Develop
 
 ```sh

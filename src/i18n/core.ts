@@ -48,15 +48,17 @@ export function resolveLanguage(pref: Pref, deviceCodes: readonly (string | null
 
 const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
 const EXTENDED_ARABIC_INDIC = '۰۱۲۳۴۵۶۷۸۹';
+const DEVANAGARI = '०१२३४५६७८९';
 
 /** Urdu and Arabic show ٣ ٤ ٥; English and Hindi keep 3 4 5. */
 export const usesArabicDigits = (lang: Lang): boolean => lang === 'ur' || lang === 'ar';
 
-/** Convert any Arabic-Indic or Persian/Urdu digits in `s` to 0-9 (for parsing what someone typed). */
+/** Normalize Arabic, Persian/Urdu, and Devanagari input digits to 0–9. */
 export function toAsciiDigits(s: string): string {
-  return s.replace(/[٠-٩۰-۹]/g, (ch) => {
+  return s.replace(/[٠-٩۰-۹०-९]/g, (ch) => {
     const a = ARABIC_INDIC.indexOf(ch);
-    return String(a >= 0 ? a : EXTENDED_ARABIC_INDIC.indexOf(ch));
+    const b = EXTENDED_ARABIC_INDIC.indexOf(ch);
+    return String(a >= 0 ? a : b >= 0 ? b : DEVANAGARI.indexOf(ch));
   });
 }
 

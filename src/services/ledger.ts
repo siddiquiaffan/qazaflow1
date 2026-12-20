@@ -3,6 +3,7 @@ import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '@/db/client';
 import { emptyCounts, isPrayer, PRAYERS, type Prayer, type PrayerCounts } from '@/domain/prayers';
 import { validateEdit, type EditProblem } from '@/domain/history';
+import { planPendingAdjustments, type PendingDrafts, type PendingPlan } from '@/domain/pendingCounts';
 import { remainingFor, sumByPrayer, totalOwed, type LedgerInput } from '@/domain/stats';
 
 import { SETTING_KEYS, setBool, touchLocalChange } from './settings';
@@ -13,18 +14,18 @@ export interface LedgerSummary extends LedgerInput {
   totalRemaining: number;
 }
 
-export function loadSummary(): LedgerSummary {
-  const owedRows = db.select().from(schema.prayerDebt).all();
+export function loadSummary(reader: Pick<typeof db, 'select'> = db): LedgerSummary {
+  const owedRows = reader.select().from(schema.prayerDebt).all();
   const owed = sumByPrayer(owedRows.map((r) => ({ prayer: r.prayer, value: r.totalOwed })));
 
-  const adjRows = db
+  const adjRows = reader
     .select({ prayer: schema.adjustments.prayer, value: sql<number>`sum(${schema.adjustments.delta})` })
     .from(schema.adjustments)
     .groupBy(schema.adjustments.prayer)
     .all();
   const adjustments = sumByPrayer(adjRows.map((r) => ({ prayer: r.prayer, value: Number(r.value) })));
 
-  const doneRows = db
+  const doneRows = reader
     .select({ prayer: schema.completions.prayer, value: sql<number>`sum(${schema.completions.count})` })
     .from(schema.completions)
     .groupBy(schema.completions.prayer)
@@ -107,14 +108,22 @@ export function countCompletions(): number {
   return Number(db.select({ n: sql<number>`count(*)` }).from(schema.completions).get()?.n ?? 0);
 }
 
-/** Change the amount owed for a prayer by recording an adjustment, so history stays intact. */
-export function setOwedTo(prayer: Prayer, newTotalRemaining: number, reason = 'Manual edit'): void {
-  const target = Math.max(0, Math.floor(newTotalRemaining));
-  const { remaining } = loadSummary();
-  const delta = target - remaining[prayer];
-  if (delta === 0) return;
-  db.insert(schema.adjustments).values({ prayer, delta, reason, createdAt: Date.now() }).run();
-  touchLocalChange();
+/** Record requested pending counts as one batch; original estimates and completions stay intact. */
+export function savePendingCounts(drafts: PendingDrafts): PendingPlan {
+  return db.transaction((tx) => {
+    const plan = planPendingAdjustments(loadSummary(tx), drafts);
+    if (!plan.ok || plan.changes.length === 0) return plan;
+
+    const createdAt = Date.now();
+    tx.insert(schema.adjustments)
+      .values(plan.changes.map(({ prayer, delta }) => ({ prayer, delta, reason: 'Manual edit', createdAt })))
+      .run();
+    tx.insert(schema.settings)
+      .values({ key: SETTING_KEYS.lastLocalChangeAt, value: String(createdAt) })
+      .onConflictDoUpdate({ target: schema.settings.key, set: { value: String(createdAt) } })
+      .run();
+    return plan;
+  });
 }
 
 export function resetAll(): void {

@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,14 +8,12 @@ import { DateTimeSheet } from '@/components/DateTimeSheet';
 import { chooseLanguage, LanguageSheet } from '@/components/LanguageSheet';
 import { NumberPrompt } from '@/components/NumberPrompt';
 import { confirmRestore } from '@/components/restoreFlow';
-import { PRAYER_ICONS } from '@/components/prayerMeta';
 import { Screen } from '@/components/Screen';
 import { useToast } from '@/components/Toast';
 import { useTheme } from '@/components/theme';
 import { Button, Card, Group, IconBadge, IconButton, ListRow, SectionLabel, Switch, T } from '@/components/ui';
 import { completionsToCsv } from '@/domain/export';
 import { clampGoal } from '@/domain/goal';
-import { PRAYERS, type Prayer } from '@/domain/prayers';
 import { dateToTime, timeToDate } from '@/domain/reminders';
 import { setAutoBackup } from '@/services/autoBackup';
 import {
@@ -26,7 +24,7 @@ import {
   signIn,
   signOut,
 } from '@/services/drive';
-import { listAllCompletions, resetAll, setOwedTo } from '@/services/ledger';
+import { listAllCompletions, resetAll } from '@/services/ledger';
 import { ensurePermission } from '@/services/notifications';
 import {
   addReminder,
@@ -53,9 +51,8 @@ export default function SettingsScreen() {
   const timeText = (hour: number, minute: number) => clock(hour, minute);
   const router = useRouter();
   const showToast = useToast((s) => s.show);
-  const { summary, refresh } = useLedger();
+  const refresh = useLedger((s) => s.refresh);
 
-  const [editing, setEditing] = useState<Prayer | null>(null);
   const [goal, setGoal] = useState(getDailyGoal);
   const [editingGoal, setEditingGoal] = useState(false);
 
@@ -261,32 +258,13 @@ export default function SettingsScreen() {
         />
       </Group>
 
-      {/* Counts */}
-      <SectionLabel>{tx('settings.adjust')}</SectionLabel>
       <Group>
-        {PRAYERS.map((p, i) => (
-          <ListRow
-            key={p}
-            leading={
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: t.primarySoft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialCommunityIcons name={PRAYER_ICONS[p]} size={22} color={t.primary} />
-              </View>
-            }
-            title={tx(`prayer.${p}` as const)}
-            subtitle={tx('counts.remaining', { count: summary.remaining[p] })}
-            onPress={() => setEditing(p)}
-            last={i === PRAYERS.length - 1}
-          />
-        ))}
+        <ListRow
+          icon="options-outline"
+          title={tx('settings.adjust')}
+          onPress={() => router.navigate('/adjust')}
+          last
+        />
       </Group>
 
       {/* Backup */}
@@ -400,21 +378,6 @@ export default function SettingsScreen() {
       <T variant="caption" color="muted" style={{ textAlign: 'center', marginTop: 8 }}>
         {appName} {version}
       </T>
-
-      <NumberPrompt
-        visible={editing !== null}
-        title={editing ? tx('counts.dialog', { prayer: tx(`prayer.${editing}` as const) }) : ''}
-        hint={tx('counts.hint')}
-        initial={editing ? summary.remaining[editing] : 0}
-        onCancel={() => setEditing(null)}
-        onConfirm={(n) => {
-          if (editing) {
-            setOwedTo(editing, n);
-            refresh();
-          }
-          setEditing(null);
-        }}
-      />
 
       <NumberPrompt
         visible={editingGoal}

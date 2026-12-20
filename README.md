@@ -10,7 +10,7 @@ The [GitHub Releases](https://github.com/siddiquiaffan/qazaflow1/releases) page 
 
 The v0.1.0 APK is debug-signed and was tested on one device. A future build signed with a different key cannot update it; uninstalling may erase local data. Back up first if backup is available.
 
-Google Drive sign-in remains in OAuth testing and is limited to configured test accounts.
+Google OAuth is in production, but branding verification is pending. Sign-in by other users has not yet been verified. [Privacy policy](https://qazaflow-app.pages.dev/privacy).
 
 ## Develop
 

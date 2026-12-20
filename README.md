@@ -4,6 +4,14 @@ Track and complete your missed prayers. Offline-first, with multiple daily remin
 
 See [plan.md](plan.md) for the full plan.
 
+## Download
+
+The [GitHub Releases](https://github.com/siddiquiaffan/qazaflow1/releases) page contains the Android arm64-v8a APK.
+
+The v0.1.0 APK is debug-signed and was tested on one device. A future build signed with a different key cannot update it; uninstalling may erase local data. Back up first if backup is available.
+
+Google Drive sign-in remains in OAuth testing and is limited to configured test accounts.
+
 ## Develop
 
 ```sh

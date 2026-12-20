@@ -38,13 +38,15 @@ Backups are stored as a single JSON file in the hidden app data folder of the us
 | Workflow | Trigger | Result |
 | --- | --- | --- |
 | `ci.yml` | push / PR to `dev` | typecheck, tests, **arm64-v8a** release APK as a build artifact |
-| `release.yml` | push to `main` | APKs for arm64-v8a, armeabi-v7a, x86_64 and a universal build, published to a GitHub Release tagged `v<package.json version>` |
+| `release.yml` | push to `main` or manual dispatch | Builds APKs for arm64-v8a, armeabi-v7a, x86_64 and universal; creates or updates the GitHub Release tagged `v<package.json version>` |
 
 Bump `version` in `package.json` (and `app.json`) before merging to `main` to get a new release tag.
 
+Warning: Re-running the release workflow with an existing version uploads APKs with `--clobber`, replacing matching release assets. It can publish builds from a different commit than the tag. Review the version, source commit and signing before running it.
+
 ### Signing
 
-Without secrets, APKs are signed with the debug key (fine for sideloading). To sign with your own key add these repository secrets:
+Without signing secrets, APKs use a debug key. A build signed with a different key cannot update an existing install. To sign with your own key, add these repository secrets:
 
 - `ANDROID_KEYSTORE_BASE64` — `base64 -w0 release.keystore`
 - `ANDROID_KEYSTORE_PASSWORD`
@@ -54,3 +56,8 @@ Without secrets, APKs are signed with the debug key (fine for sideloading). To s
 ## Languages
 
 English, Hindi, Urdu and Arabic. Strings are in `src/i18n/catalogs/`; add a key to `en.ts` first and the other catalogs (and tests) will tell you what is missing. Regenerate the translator review sheet with `node --experimental-strip-types scripts/export-translations.mts`.
+
+
+## License
+
+The current `dev` branch is licensed under the [MIT License](LICENSE). The v0.1.0 source snapshot predates the license file.

@@ -53,3 +53,11 @@ jobs:
           path: ${{ steps.build.outputs.apk }}
           if-no-files-found: error
           retention-days: 14
+      - name: Print APK signing certificate
+        env:
+          APK_PATH: ${{ steps.build.outputs.apk }}
+        run: |
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            build_tools="$(ls -1 "$sdk/build-tools" | sort -V | tail -n 1)"
+            "$sdk/build-tools/$build_tools/apksigner" verify --print-certs "$APK_PATH"
+            
